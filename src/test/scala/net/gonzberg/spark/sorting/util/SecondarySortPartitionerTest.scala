@@ -11,6 +11,7 @@ class SecondarySortPartitionerTest extends AnyFunSuite {
       new SecondarySortPartitioner(innerPartitioner)
     assert(outerPartitioner.numPartitions == 3)
     assert(outerPartitioner == innerPartitioner)
+    assert(outerPartitioner.hashCode == innerPartitioner.hashCode)
     assert(
       outerPartitioner.getPartition("abc") == innerPartitioner
         .getPartition("abc")

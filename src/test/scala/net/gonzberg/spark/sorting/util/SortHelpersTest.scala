@@ -165,4 +165,52 @@ class SortHelpersTest extends AnyFunSuite with SparkTestingMixin {
       )
     }
   }
+
+  private def zipForFold(
+    startValues: Seq[(String, Int)],
+    values: Seq[(String, Seq[Int])]
+  ): Vector[(String, (Option[Int], Option[Vector[Int]]))] =
+    SortHelpers
+      .zipByKeyForFold(
+        startValues.iterator,
+        values.iterator.map { case (k, vs) => k -> vs.iterator }
+      )
+      .map { case (k, (start, vs)) => (k, (start, vs.map(_.toVector))) }
+      .toVector
+
+  test("zipByKeyForFold handles empty iterators") {
+    assert(zipForFold(Seq.empty, Seq.empty).isEmpty)
+    assert(zipForFold(Seq("a" -> 1), Seq.empty) == Vector("a" -> ((Some(1), None))))
+    assert(zipForFold(Seq.empty, Seq("a" -> Seq(1, 2))) == Vector("a" -> ((None, Some(Vector(1, 2))))))
+  }
+
+  test("zipByKeyForFold matches keys and keeps unmatched keys from both sides") {
+    val actual = zipForFold(
+      Seq("b" -> 2, "c" -> 3, "e" -> 5),
+      Seq("a" -> Seq(10), "c" -> Seq(30, 31), "d" -> Seq(40), "f" -> Seq(60))
+    )
+    val expected = Vector(
+      "a" -> ((None, Some(Vector(10)))),
+      "b" -> ((Some(2), None)),
+      "c" -> ((Some(3), Some(Vector(30, 31)))),
+      "d" -> ((None, Some(Vector(40)))),
+      "e" -> ((Some(5), None)),
+      "f" -> ((None, Some(Vector(60))))
+    )
+    assert(actual == expected)
+  }
+
+  test("zipByKeyForFold fails on duplicated or out-of-order keys") {
+    val ordered = Seq("a", "b")
+    Seq(Seq("a", "a"), Seq("b", "a")).foreach { bad =>
+      val startValuesError = intercept[IllegalArgumentException] {
+        zipForFold(bad.map(_ -> 1), ordered.map(_ -> Seq(1)))
+      }
+      assert(startValuesError.getMessage.startsWith("Start values cannot have"))
+      val valuesError = intercept[IllegalArgumentException] {
+        zipForFold(Seq.empty, bad.map(_ -> Seq(1)))
+      }
+      assert(valuesError.getMessage.startsWith("Values cannot have"))
+    }
+  }
 }

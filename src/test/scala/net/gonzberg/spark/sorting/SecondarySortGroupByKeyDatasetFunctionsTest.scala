@@ -28,7 +28,7 @@ class SecondarySortGroupByKeyDatasetFunctionsTest extends AnyFunSuite with Match
     assert(actual.keys.toSet == Set(1, 10, 100))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a.value == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a.value == b * k) }
     }
   }
 
@@ -44,7 +44,7 @@ class SecondarySortGroupByKeyDatasetFunctionsTest extends AnyFunSuite with Match
     assert(actual.keys.toSet == Set(1, 10, 100))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a.value == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a.value == b * k) }
     }
     assert(actualDataset.rdd.getNumPartitions == 7)
     actualDataset.unpersist()
@@ -180,6 +180,72 @@ class SecondarySortGroupByKeyDatasetFunctionsTest extends AnyFunSuite with Match
       "key2" -> Queue(-2)
     )
     assert(expected == actual)
+  }
+
+  private def foldWithStartValues(
+    values: Seq[(String, Int)],
+    startValues: Seq[(String, Int)],
+    numPartitions: Option[Int]
+  ): Map[String, Int] = {
+    val dataset = values.toDS()
+    val op = (a: Int, v: Int) => a + v
+    val result = numPartitions match {
+      case Some(num) =>
+        dataset.sortedFoldLeftWithKeyedStartValues(startValues.toDS(), op, num, dataset.col("_2"))
+      case None =>
+        dataset.sortedFoldLeftWithKeyedStartValues(startValues.toDS(), op, dataset.col("_2"))
+    }
+    result.collect().toMap
+  }
+
+  test("operations on an empty dataset return an empty dataset") {
+    val dataset = Seq.empty[(String, Int)].toDS()
+    val op = (a: Int, v: Int) => a + v
+    assert(dataset.sortedGroupByKey(dataset.col("_2")).collect().isEmpty)
+    assert(dataset.sortedGroupByKey(7, dataset.col("_2")).collect().isEmpty)
+    assert(dataset.sortedFoldLeftByKey(0, op, dataset.col("_2")).collect().isEmpty)
+    assert(dataset.sortedFoldLeftByKey(0, op, 7, dataset.col("_2")).collect().isEmpty)
+  }
+
+  Seq(None, Some(7)).foreach { numPartitions =>
+    test(s"sortedFoldLeftWithKeyedStartValues returns start values when values are empty, numPartitions = $numPartitions") {
+      val startValues = Seq("key1" -> 1, "key2" -> 2)
+      assert(foldWithStartValues(Seq.empty, startValues, numPartitions) == startValues.toMap)
+    }
+
+    test(s"sortedFoldLeftWithKeyedStartValues fails when start values are empty, numPartitions = $numPartitions") {
+      val exception = intercept[SparkException] {
+        foldWithStartValues(Seq("key1" -> 1), Seq.empty, numPartitions)
+      }
+      assert(exception.getMessage.contains("Must provide a starting value for every key"))
+    }
+
+    test(s"sortedFoldLeftWithKeyedStartValues returns nothing when everything is empty, numPartitions = $numPartitions") {
+      assert(foldWithStartValues(Seq.empty, Seq.empty, numPartitions).isEmpty)
+    }
+  }
+
+  test("sortedFoldLeftWithKeyedStartValues aligns partitions when adaptive execution would coalesce them differently") {
+    val confs = Map(
+      "spark.sql.adaptive.enabled" -> "true",
+      "spark.sql.adaptive.coalescePartitions.enabled" -> "true",
+      "spark.sql.adaptive.coalescePartitions.parallelismFirst" -> "false",
+      "spark.sql.adaptive.coalescePartitions.minPartitionSize" -> "1",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes" -> "1000"
+    )
+    val previous = confs.keys.map(k => k -> spark.conf.getOption(k)).toVector
+    confs.foreach { case (k, v) => spark.conf.set(k, v) }
+    try {
+      val keys = 0.until(20).map(i => s"key$i")
+      val values = for (key <- keys; value <- 0.until(200)) yield key -> value
+      val actual = foldWithStartValues(values, keys.map(_ -> 1), None)
+      assert(actual == keys.map(_ -> (1 + 0.until(200).sum)).toMap)
+    } finally {
+      previous.foreach {
+        case (k, Some(v)) => spark.conf.set(k, v)
+        case (k, None)    => spark.conf.unset(k)
+      }
+    }
   }
 
 }
