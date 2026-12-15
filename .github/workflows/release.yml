@@ -5,19 +5,26 @@ on:
     branches: [ main ]
     tags: ["*"]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
     - name: Set up Java 8
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: 8
         cache: sbt
+    - name: Set up sbt
+      uses: sbt/setup-sbt@v1
+      with:
+        sbt-runner-version: 1.13.2
     - name: Lint
       run: sbt scalafmtCheck
     - name: Test
@@ -27,7 +34,7 @@ jobs:
     - name: Coverage Report
       run: sbt coverageReport
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         fail_ci_if_error: true
@@ -35,16 +42,22 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
     - name: Set up Java 8
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: 8
         cache: sbt
+    - name: Set up sbt
+      uses: sbt/setup-sbt@v1
+      with:
+        sbt-runner-version: 1.13.2
     - name: Publish docs
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,15 +66,19 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
     - name: Set up Java 8
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: 8
         cache: sbt
+    - name: Set up sbt
+      uses: sbt/setup-sbt@v1
+      with:
+        sbt-runner-version: 1.13.2
     - name: Release to Sonatype
       run: sbt ci-release
       env:
