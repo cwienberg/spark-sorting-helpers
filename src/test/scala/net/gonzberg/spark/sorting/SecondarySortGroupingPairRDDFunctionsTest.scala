@@ -28,7 +28,7 @@ class SecondarySortGroupingPairRDDFunctionsTest
     assert(actual.keys.toSet == Set(1, 10, 100))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a == b * k) }
     }
   }
 
@@ -44,7 +44,7 @@ class SecondarySortGroupingPairRDDFunctionsTest
     assert(actual.keys.toSet == Set(1, 10, 100))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a == b * k) }
     }
     assert(actualRDD.getNumPartitions == 7)
     actualRDD.unpersist(false)
@@ -63,7 +63,7 @@ class SecondarySortGroupingPairRDDFunctionsTest
     assert(actual.keys.toSet == Set(1, 10, 100))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a == b * k) }
     }
     assert(actualRDD.getNumPartitions == 3)
     actualRDD.unpersist(false)
@@ -81,7 +81,7 @@ class SecondarySortGroupingPairRDDFunctionsTest
     assert(actual.keys.toSet == Set(1, 10, 100, 1000, 10000))
     actual.values.foreach(v => assert(v.size == 100))
     actual.foreach { case (k, values) =>
-      values.zip(0.until(100)).foreach { case (a, b) => a == b * k }
+      values.zip(0.until(100)).foreach { case (a, b) => assert(a == b * k) }
     }
   }
 

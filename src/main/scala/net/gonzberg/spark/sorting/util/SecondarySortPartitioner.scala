@@ -18,4 +18,6 @@ private[sorting] class SecondarySortPartitioner(partitioner: Partitioner)
   }
 
   override def equals(obj: Any): Boolean = partitioner.equals(obj)
+
+  override def hashCode(): Int = partitioner.hashCode()
 }

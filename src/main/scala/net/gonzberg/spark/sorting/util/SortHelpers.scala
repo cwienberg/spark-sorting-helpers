@@ -94,7 +94,7 @@ private[sorting] object SortHelpers {
     }
   }
 
-  private def zipByKeyForFold[K, V, A](
+  private[util] def zipByKeyForFold[K, V, A](
     startValuesIter: Iterator[(K, A)],
     valuesIter: Iterator[(K, Iterator[V])]
   )(implicit
@@ -135,7 +135,7 @@ private[sorting] object SortHelpers {
           // An iterator had a repeat or went backwards
           case (Some((k, _)), _) if prevKey.isDefined && k <= prevKey.get =>
             throw new IllegalArgumentException(
-              "Start values cannot have duplicated or out-or-order keys"
+              "Start values cannot have duplicated or out-of-order keys"
             )
           case (_, Some((k, _))) if prevKey.isDefined && k <= prevKey.get =>
             throw new IllegalArgumentException(
@@ -153,7 +153,7 @@ private[sorting] object SortHelpers {
 
           // Value key comes first
           case (Some((ka, _)), Some((kv, vs))) if ka > kv =>
-            advanceValues(ka, vs)
+            advanceValues(kv, vs)
 
           // Start and value match on key
           case (Some((ka, a)), Some((kv, vs))) =>
