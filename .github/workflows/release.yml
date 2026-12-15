@@ -48,11 +48,12 @@ jobs:
     - uses: actions/checkout@v7
       with:
         fetch-depth: 0
-    - name: Set up Java 8
+    # sbt-github-pages needs a newer Java than the Scala 2.11 build does
+    - name: Set up Java 17
       uses: actions/setup-java@v6
       with:
         distribution: temurin
-        java-version: 8
+        java-version: 17
         cache: sbt
     - name: Set up sbt
       uses: sbt/setup-sbt@v1
