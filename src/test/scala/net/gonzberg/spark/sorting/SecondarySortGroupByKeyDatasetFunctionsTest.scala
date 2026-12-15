@@ -248,4 +248,26 @@ class SecondarySortGroupByKeyDatasetFunctionsTest extends AnyFunSuite with Match
     }
   }
 
+  test("sortedFoldLeftWithKeyedStartValues works when Spark and Scala order strings differently") {
+    // UTF-8 (Spark) puts U+FF5E before U+1F600, and UTF-16 (Scala) puts it after
+    val keys = Seq("a", "\uff5e", "\ud83d\ude00")
+    val values = keys.flatMap(k => Seq((k, 2), (k, 1))).toDS()
+    val startValues = (keys :+ "unused").map(k => (k, k)).toDS()
+    val actual = values
+      .sortedFoldLeftWithKeyedStartValues[String](startValues, (a: String, v: Int) => a + v, 1, values.col("_2"))
+      .collect()
+      .toMap
+    assert(actual == keys.map(k => k -> s"${k}12").toMap + ("unused" -> "unused"))
+  }
+
+  test("sortedFoldLeftWithKeyedStartValues works with an ordering which differs from Spark's") {
+    implicit val reversed: Ordering[Int] = Ordering.Int.reverse
+    val values = Seq((1, 2), (2, 3), (3, 4)).toDS()
+    val startValues = Seq((1, 10), (2, 20), (3, 30)).toDS()
+    val actual = values
+      .sortedFoldLeftWithKeyedStartValues[Int](startValues, (a: Int, v: Int) => a + v, 1, values.col("_2"))
+      .collect()
+      .toMap
+    assert(actual == Map(1 -> 12, 2 -> 23, 3 -> 34))
+  }
 }

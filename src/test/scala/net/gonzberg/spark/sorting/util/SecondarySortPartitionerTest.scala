@@ -33,4 +33,9 @@ class SecondarySortPartitionerTest extends AnyFunSuite {
     )
   }
 
+  test("SecondarySortPartitioners are equal when their inner partitioners are") {
+    val partitioner = new SecondarySortPartitioner(new HashPartitioner(3))
+    assert(partitioner == new SecondarySortPartitioner(new HashPartitioner(3)))
+    assert(partitioner != new SecondarySortPartitioner(new HashPartitioner(4)))
+  }
 }

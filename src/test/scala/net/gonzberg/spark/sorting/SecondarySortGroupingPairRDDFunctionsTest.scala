@@ -1,7 +1,8 @@
 package net.gonzberg.spark.sorting
 
 import SecondarySortGroupingPairRDDFunctions.rddToSecondarySortGroupingPairRDDFunctions
-import org.apache.spark.{HashPartitioner, SparkException}
+import org.apache.spark.rdd.RDD
+import org.apache.spark.{HashPartitioner, ShuffleDependency, SparkException}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -457,5 +458,33 @@ class SecondarySortGroupingPairRDDFunctionsTest
       )
       .collect()
     expected should contain theSameElementsInOrderAs(actualWithDefaultPartitioner)
+  }
+
+  test("the result has the requested partitioner, so later joins can reuse it") {
+    val partitioner = new HashPartitioner(3)
+    val rdd = sc.parallelize(Seq((1, 2), (1, 1), (2, 5)))
+    assert(rdd.sortedGroupByKey(partitioner).partitioner.contains(partitioner))
+    assert(partitioner == rdd.sortedGroupByKey(partitioner).partitioner.get)
+  }
+
+  test("an RDD which is already partitioned is not shuffled again") {
+    // Spark 2.4 always shuffles in repartitionAndSortWithinPartitions
+    assume(!sc.version.startsWith("2."))
+    def countShuffles(rdd: RDD[_]): Int =
+      rdd.dependencies.map { dependency =>
+        val isShuffle = dependency.isInstanceOf[ShuffleDependency[_, _, _]]
+        (if (isShuffle) 1 else 0) + countShuffles(dependency.rdd)
+      }.sum
+
+    val partitioner = new HashPartitioner(3)
+    val rdd = sc.parallelize(Seq((1, 2), (1, 1), (2, 5)), 5).partitionBy(partitioner)
+    val grouped = rdd.sortedGroupByKey(partitioner)
+    assert(countShuffles(grouped) == 1)
+    assert(grouped.collect().toMap == Map(1 -> Seq(1, 2), 2 -> Seq(5)))
+    val groupedByDefault = rdd.sortedGroupByKey
+    assert(countShuffles(groupedByDefault) == 1)
+    val otherPartitioner = rdd.sortedGroupByKey(new HashPartitioner(4))
+    assert(countShuffles(otherPartitioner) == 2)
+    assert(otherPartitioner.collect().toMap == Map(1 -> Seq(1, 2), 2 -> Seq(5)))
   }
 }

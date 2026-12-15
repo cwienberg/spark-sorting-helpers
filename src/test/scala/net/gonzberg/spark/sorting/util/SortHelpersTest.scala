@@ -213,4 +213,27 @@ class SortHelpersTest extends AnyFunSuite with SparkTestingMixin {
       assert(valuesError.getMessage.startsWith("Values cannot have"))
     }
   }
+
+  private def foldByKeyEquality(
+    startValues: Seq[(String, Int)],
+    values: Seq[(String, Int)]
+  ): Seq[(String, Int)] =
+    SortHelpers
+      .joinAndFoldByKeyEquality[String, Int, Int](_ + _)(startValues.iterator, new GroupByKeyIterator(values.iterator))
+      .toVector
+
+  test("joinAndFoldByKeyEquality folds regardless of how keys are ordered") {
+    val startValues = Seq("c" -> 1, "x" -> 2, "a" -> 3, "b" -> 4)
+    val values = Seq("c" -> 10, "c" -> 20, "a" -> 30)
+    assert(foldByKeyEquality(startValues, values) == Seq("c" -> 31, "x" -> 2, "a" -> 33, "b" -> 4))
+    assert(foldByKeyEquality(startValues, Seq.empty) == startValues)
+    assert(foldByKeyEquality(Seq.empty, Seq.empty).isEmpty)
+  }
+
+  test("joinAndFoldByKeyEquality fails on missing or duplicated start values") {
+    assertThrows[IllegalArgumentException](foldByKeyEquality(Seq.empty, Seq("a" -> 1)))
+    assertThrows[IllegalArgumentException](foldByKeyEquality(Seq("a" -> 0, "c" -> 0), Seq("a" -> 1, "b" -> 1, "c" -> 1)))
+    assertThrows[IllegalArgumentException](foldByKeyEquality(Seq("a" -> 0), Seq("a" -> 1, "b" -> 1)))
+    assertThrows[IllegalArgumentException](foldByKeyEquality(Seq("a" -> 0, "a" -> 1), Seq("a" -> 1)))
+  }
 }

@@ -2,8 +2,9 @@ package net.gonzberg.spark.sorting.util
 
 import org.apache.spark.Partitioner
 
-private[sorting] class SecondarySortPartitioner(partitioner: Partitioner)
-    extends Partitioner
+private[sorting] class SecondarySortPartitioner(
+  private val partitioner: Partitioner
+) extends Partitioner
     with Serializable {
 
   override def numPartitions: Int = partitioner.numPartitions
@@ -17,7 +18,10 @@ private[sorting] class SecondarySortPartitioner(partitioner: Partitioner)
     }
   }
 
-  override def equals(obj: Any): Boolean = partitioner.equals(obj)
+  override def equals(obj: Any): Boolean = obj match {
+    case other: SecondarySortPartitioner => partitioner == other.partitioner
+    case _                               => partitioner == obj
+  }
 
   override def hashCode(): Int = partitioner.hashCode()
 }
