@@ -1,9 +1,9 @@
-lazy val scala213 = "2.13.12"
-lazy val scala212 = "2.12.17"
+lazy val scala213 = "2.13.18"
+lazy val scala212 = "2.12.21"
 lazy val scala211 = "2.11.12"
 lazy val supportedScalaVersions = List(scala213, scala212, scala211)
 
-lazy val sparkVersion = "3.5.0"
+lazy val sparkVersion = "3.5.10"
 lazy val sparkVersionLegacy = "2.4.8"
 
 def getPartialVersion(version: String): String = {
@@ -22,11 +22,11 @@ def sparkDependency(scalaVersion: String): String = {
   }
 }
 
-lazy val scalatestVersion = "3.2.18"
+lazy val scalatestVersion = "3.2.20"
 
 ThisBuild / organization := "net.gonzberg"
 ThisBuild / homepage := Some(url("https://github.com/cwienberg/spark-sorting-helpers"))
-ThisBuild / licenses := List("MIT" -> url("http://opensource.org/licenses/MIT"))
+ThisBuild / licenses := List("MIT" -> url("https://opensource.org/licenses/MIT"))
 ThisBuild / developers := List(
   Developer(
     "cwienberg",
@@ -35,9 +35,6 @@ ThisBuild / developers := List(
     url("https://gonzberg.net")
   )
 )
-ThisBuild / sonatypeCredentialHost := "s01.oss.sonatype.org"
-ThisBuild / sonatypeRepository := "https://s01.oss.sonatype.org/service/local"
-ThisBuild / organization := "net.gonzberg"
 ThisBuild / scalaVersion := scala213
 
 enablePlugins(GitHubPagesPlugin)
@@ -56,7 +53,7 @@ lazy val core = (project in file("."))
     libraryDependencies ++= Seq(
       "org.apache.spark" %% "spark-core" % scalaVersion(sparkDependency(_)).value % Provided,
       "org.apache.spark" %% "spark-sql" % scalaVersion(sparkDependency(_)).value % Provided,
-      "org.scala-lang.modules" %% "scala-collection-compat" % "2.11.0",
+      "org.scala-lang.modules" %% "scala-collection-compat" % "2.14.0",
       "org.scalatest" %% "scalatest-funsuite" % scalatestVersion % Test,
       "org.scalatest" %% "scalatest-shouldmatchers" % scalatestVersion % Test
     ),

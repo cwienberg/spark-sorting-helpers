@@ -1,6 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:base"
+    "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Scala 2.11 and Spark 2.4 require Java 8",
+      "matchDepNames": ["java", "java-jdk"],
+      "enabled": false
+    },
+    {
+      "description": "Only Scala 2 is supported, and major versions of sbt need a manual migration",
+      "matchDepNames": ["scala", "sbt/sbt"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
   ]
 }
